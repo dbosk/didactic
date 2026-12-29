@@ -1,0 +1,80 @@
+% Test of the lists in the coloured blocks on the slides (didactic): numbers,
+% bullets and labels can be read against what is behind them, in every colour.
+%
+% Build: see the Makefile; test-check.py renders the pages and measures the
+%   contrast (WCAG 2.2) of the mark in front of each word below, and of the
+%   label.  One frame for each block, in the order of BLOCKLISTS there, then
+%   PLAIN: a block of beamer's own after a coloured one keeps its colours;
+%   then blocks in blocks, which have the colours they have alone; three where
+%   the numbers have the colours of the theme dove; and last the light blocks
+%   with numbers and bullets drawn as balls.
+\documentclass{beamer}
+\usepackage[british]{babel}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{didactic}
+\newcommand\testlists{%
+  \begin{enumerate}
+    \item NUMBER
+      \begin{enumerate}
+        \item SUBNUMBER
+          \begin{enumerate}
+            \item THIRDNUMBER
+          \end{enumerate}
+      \end{enumerate}
+  \end{enumerate}
+  \begin{itemize}
+    \item BULLET
+      \begin{itemize}
+        \item SUBBULLET
+          \begin{itemize}
+            \item THIRDBULLET
+          \end{itemize}
+      \end{itemize}
+  \end{itemize}
+  \begin{description}
+    \item[LABEL] text
+  \end{description}}
+\newcommand\testblock[1]{%
+  \begin{frame}
+    \begin{#1}{TITLE}
+      \testlists
+    \end{#1}
+  \end{frame}}
+\newcommand\testnested[2]{%
+  \begin{frame}
+    \begin{#1}{OUTER}
+      \begin{#2}{TITLE}
+        \testlists
+      \end{#2}
+    \end{#1}
+  \end{frame}}
+\begin{document}
+\testblock{blackblock}
+\testblock{whiteblock}
+\testblock{bwblock}
+\testblock{redblock}
+\testblock{blueblock}
+\testblock{purpleblock}
+\testblock{greenblock}
+\testblock{yellowblock}
+\testblock{orangeblock}
+\begin{frame}
+  \begin{yellowblock}{TITLE}
+    Text.
+  \end{yellowblock}
+  \begin{block}{PLAIN}
+    \testlists
+  \end{block}
+\end{frame}
+\testnested{yellowblock}{redblock}
+\testnested{yellowblock}{bwblock}
+\testnested{redblock}{yellowblock}
+{\setbeamercolor{item projected}{fg=black,bg=black!20}
+\testblock{yellowblock}
+\testblock{whiteblock}
+\testblock{redblock}}
+\setbeamertemplate{items}[ball]
+\testblock{greenblock}
+\testblock{yellowblock}
+\testblock{orangeblock}
+\end{document}

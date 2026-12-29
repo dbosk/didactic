@@ -12,6 +12,7 @@ prints a PASS or FAIL line per check and exits non-zero if a check fails, if a
 test is unknown, or if a test ran no check at all.  A missing PDF or a missing
 pdftotext is an exception, which also exits non-zero.
 """
+import collections
 import html
 import re
 import subprocess
@@ -609,6 +610,87 @@ def blocks_nested(c):
     c.above("FRAMETWO", "ALERTTWO")
 
 
+def luminance(rgb):
+    """The relative luminance of WCAG 2.2."""
+    r, g, b = (v / 255 / 12.92 if v / 255 <= 0.04045
+               else ((v / 255 + 0.055) / 1.055) ** 2.4 for v in rgb)
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+def contrast(one, other):
+    """The contrast ratio of WCAG 2.2, 1 to 21."""
+    low, high = sorted((luminance(one), luminance(other)))
+    return (high + 0.05) / (low + 0.05)
+
+
+def mark_contrast(name, page, box, dpi=288):
+    """How well the mark in the box (in bp) stands out from the commonest
+    colour there, what is behind it, and that colour.  One square bp of the
+    mark has at least the contrast: a dark rim around a pale ball is less."""
+    x0, y0, x1, y1 = (round(v * dpi / 72) for v in box)
+    ppm = subprocess.run(
+        ["pdftoppm", "-r", str(dpi), "-f", str(page), "-l", str(page),
+         "-x", str(x0), "-y", str(y0), "-W", str(x1 - x0), "-H", str(y1 - y0),
+         name + ".pdf"], check=True, capture_output=True).stdout
+    data = ppm[re.match(rb"P6\s+\d+\s+\d+\s+255\s", ppm).end():]
+    inside = collections.Counter(zip(data[::3], data[1::3], data[2::3]))
+    behind = inside.most_common(1)[0][0]
+    left = (dpi / 72) ** 2
+    for ratio, count in sorted(((contrast(p, behind), n)
+                                for p, n in inside.items()), reverse=True):
+        left -= count
+        if left <= 0:
+            return ratio, behind
+    return 1, behind
+
+
+# WCAG 2.2 asks 4.5:1 of text (1.4.3), 3:1 of large text and of graphics
+# (1.4.11).  Red is the author's: 3:1 there, as white on it has 4.0:1.
+# Then the colour behind the numbers, which is that of the list.
+BLACK, RED = (0, 0, 0), (255, 0, 0)
+BLOCKLISTS = {
+    "blackblock": (4.5, BLACK), "whiteblock": (4.5, BLACK),
+    "bwblock": (4.5, BLACK), "redblock": (3, RED),
+    "blueblock": (4.5, (0, 0, 255)), "purpleblock": (4.5, (191, 0, 64)),
+    "greenblock": (4.5, BLACK), "yellowblock": (4.5, BLACK),
+    "orangeblock": (4.5, BLACK), "a plain block after one": (4.5, None),
+    "redblock in a yellow one": (3, RED),
+    "bwblock in a yellow one": (4.5, BLACK),
+    "yellowblock in a red one": (4.5, BLACK),
+    "yellowblock in dove": (4.5, BLACK), "whiteblock in dove": (4.5, BLACK),
+    "redblock in dove": (3, RED), "greenblock with balls": (4.5, None),
+    "yellowblock with balls": (4.5, None),
+    "orangeblock with balls": (4.5, None)}
+
+
+def block_lists(c):
+    """test-block-lists.tex: the lists in the coloured blocks."""
+    c.num_pages(len(BLOCKLISTS))
+    c.clean_log()
+    for page, (block, (least, colour)) in enumerate(BLOCKLISTS.items(), 1):
+        words = {w["text"]: w for w in c.pages[page - 1]}
+        for text, digit in (("NUMBER", "1"), ("SUBNUMBER", "1"),
+                            ("THIRDNUMBER", "1"), ("BULLET", None),
+                            ("SUBBULLET", None), ("THIRDBULLET", None),
+                            ("LABEL", "LABEL")):
+            w = words[text]
+            middle = (w["ymin"] + w["ymax"]) / 2
+            if digit:       # inside its own box, so on the shape if any
+                w = max((d for d in c.pages[page - 1] if d["text"] == digit
+                         and d["ymin"] < middle < d["ymax"]
+                         and d["xmin"] <= w["xmin"]),
+                        key=lambda d: d["xmin"])
+                box = (w["xmin"], middle - 1.5, w["xmax"], middle + 1.5)
+            else:           # what stands in front of the item's text
+                box = (w["xmin"] - 14, w["ymin"], w["xmin"] - 2, w["ymax"])
+            ratio, behind = mark_contrast(c.name, page, box)
+            c.ok(ratio >= least, f"{block}: the mark of {text} has contrast "
+                 f"{ratio:.1f}, at least {least}")
+            if digit == "1" and colour:
+                c.ok(behind == colour, f"{block}: {text} has {behind} behind "
+                     f"it, should be {colour}")
+
+
 def oldkernel_title(c):
     """test-oldkernel-title.tex; see its header."""
     c.clean_log()
@@ -766,6 +848,7 @@ CHECKS = {
     "test-oldkernel-title": oldkernel_title,
     "test-frametitle": frametitle,
     "test-block-nested": blocks_nested,
+    "test-block-lists": block_lists,
     "test-frametitle-slides": frametitle_slides,
     "test-frametitle-overlay": frametitle_overlay,
     "test-frametitle-floats": frametitle_floats,
