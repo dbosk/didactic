@@ -22,7 +22,7 @@
 %<package>\NeedsTeXFormat{LaTeX2e}[2021/06/01]
 %<package>\ProvidesPackage{didactic}
 %<*package>
-  [2026/11/25 v2.19.2 didactic]
+  [2026/12/29 v2.19.3 didactic]
 %</package>
 %<package>\RequirePackage{xparse}
 %<package>\RequirePackage{xkeyval}
@@ -163,6 +163,15 @@
 %   when it's loaded.
 %   Only makes |csquotes| use |autocite| when |biblatex| is loaded, and 
 %   regardless of load order.
+% }
+% \changes{v2.19.3}{2026/12/29}{%
+%   The bullets and labels of lists in a light block (\texttt{lightblock}, so 
+%   the green, yellow and orange blocks, and the exercises, activities, 
+%   questions and ideas set in them) are black, and the numbers white on 
+%   black: they were in the block's colour on a tint of it, and white on it, 
+%   which can't be read on a slide.
+%   In every coloured block the numbers are now white on the colour of the 
+%   list, also where the theme has other colours for them.
 % }
 % \changes{v2.19.2}{2026/11/25}{%
 %   The command that typesets didactic's own files in runs and pairs is 
@@ -701,6 +710,10 @@
 % These can be used to create boxes of various colours easily.
 % These two environments take two mandatory arguments: the first one is a 
 % colour, the second is the title.
+% The title is black in a light box and white in a dark one.
+% The bullets, numbers and labels of a list are black in a light box and in the
+% box's colour in a dark one; a number that the theme sets on a disc or a
+% square is white on that colour.
 %
 % In the text (not slides) the blocks are not coloured.
 % For instance, consider the following.
@@ -5367,11 +5380,31 @@
 % Now we have the coloured blocks.
 % These we want to define even if |beamer| is not loaded, but for this we need 
 % |beamerarticle| instead.
+%
+% \begin{macro}{\@didactic@listcolour}
+% The lists in a block have one colour.
+% Their bullets and labels inherit it from |local structure|; the numbers on a
+% shape, and bullets drawn as balls, have |item projected|.
+% We set both colours of the latter: a theme (such as |albatross|) or a 
+% document that makes the digits black would otherwise get them on black.
+% And every coloured block sets them, since it might be inside another one.
+%    \begin{macrocode}
+\newcommand\@didactic@listcolour[1]{%
+  \setbeamercolor{local structure}{fg=#1}%
+  \setbeamercolor{item projected}{fg=white,bg=#1}%
+}
+%    \end{macrocode}
+% \end{macro}
+%
+% In a dark block that is the block's colour, as in its title.
+% A light colour can't be read on its own tint, nor white on it (yellow has a
+% contrast of 1.1:1 with its tint, where 4.5:1 is asked of text), so there it
+% is black.
 %    \begin{macrocode}
 \ProvideDocumentEnvironment{lightblock}{mm}{%
   \setbeamercolor{block body}{bg=#1!10,fg=black}
   \setbeamercolor{block title}{bg=#1,fg=black}
-  \setbeamercolor{local structure}{fg=#1}
+  \@didactic@listcolour{black}
   \begin{block}{#2}
 }{%
   \end{block}
@@ -5379,7 +5412,7 @@
 \ProvideDocumentEnvironment{darkblock}{mm}{%
   \setbeamercolor{block body}{bg=#1!10,fg=black}
   \setbeamercolor{block title}{bg=#1,fg=white}
-  \setbeamercolor{local structure}{fg=#1}
+  \@didactic@listcolour{#1}
   \begin{block}{#2}
 }{%
   \end{block}
@@ -5390,7 +5423,7 @@
 \ProvideDocumentEnvironment{whiteblock}{m}{%
   \setbeamercolor{block body}{bg=white!10,fg=black}
   \setbeamercolor{block title}{bg=white,fg=black}
-  \setbeamercolor{local structure}{fg=black}
+  \@didactic@listcolour{black}
   \begin{block}{#1}
 }{%
   \end{block}
@@ -5398,7 +5431,7 @@
 \ProvideDocumentEnvironment{bwblock}{m}{%
   \setbeamercolor{block body}{bg=white!10,fg=black}
   \setbeamercolor{block title}{bg=black,fg=white}
-  \setbeamercolor{local structure}{fg=black}
+  \@didactic@listcolour{black}
   \begin{block}{#1}
 }{%
   \end{block}

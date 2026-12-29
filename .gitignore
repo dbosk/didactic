@@ -395,6 +395,8 @@ test-keep-stale-room.tex
 test-keep-stale-opt.tex
 test-block-nested.pdf
 test-block-nested.unq
+test-block-lists.pdf
+test-block-lists.unq
 test-noteoverflow.pdf
 test-noteoverflow.unq
 test-noteoverflow-*.pdf

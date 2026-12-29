@@ -252,7 +252,8 @@ test-marginfloat-include.pdf: test-marginfloat-include.tex \
 CHECKED_TESTS=	test-marginfloat test-marginfloat-slides test-marginfloat-cases \
 		test-marginfloat-order test-marginfloat-inorder \
 		test-marginfloat-hidden test-frametitle test-frametitle-slides \
-		test-block-nested ${TEST_FRAMETITLE_CASES} ${TEST_FLOATORDER} ${TEST_INCLUDE} \
+		test-block-nested test-block-lists \
+		${TEST_FRAMETITLE_CASES} ${TEST_FLOATORDER} ${TEST_INCLUDE} \
 		${TEST_KEEPCHECK} test-oldkernel-title
 # Deliberate breaks of the source, and which tests catch them: see test-mutants.txt.
 # Not part of all: it takes hours.
@@ -276,7 +277,8 @@ test-frametitle.pdf test-frametitle-slides.pdf: %.pdf: %.tex didactic.sty \
 		test-frametitle-contents.tex
 	${PDFLATEX} ${LATEXFLAGS} $<
 	${PDFLATEX} ${LATEXFLAGS} $<
-test-block-nested.pdf ${TEST_FRAMETITLE_CASES:=.pdf} test-oldkernel-title.pdf: %.pdf: %.tex didactic.sty
+test-block-nested.pdf test-block-lists.pdf ${TEST_FRAMETITLE_CASES:=.pdf} \
+		test-oldkernel-title.pdf: %.pdf: %.tex didactic.sty
 	${PDFLATEX} ${LATEXFLAGS} $<
 	${PDFLATEX} ${LATEXFLAGS} $<
 
@@ -924,10 +926,12 @@ clean:
 			${SWEEP_ALL:%=test-keep-sweep-%} ${TEST_KEEP_NOWEB} \
 			${TEST_KEEP_SMALL} \
 			test-keep-flush test-keep-stale \
-			test-block-nested ${TEST_KEEP_CHAPTER} ${TEST_NOTEOVERFLOW} \
+			test-block-nested test-block-lists \
+			${TEST_KEEP_CHAPTER} ${TEST_NOTEOVERFLOW} \
 			${TEST_NOTEOVERFLOW:=-floor}; do \
 		${RM} $$f.pdf $$f.aux $$f.log $$f.unq $$f.pytxcode $$f.out $$f.toc; \
 	done
+	${RM} test-block-lists.nav test-block-lists.snm
 	${RM} test-keep-heading-?.txt test-keep-heading3-?.txt test-keep-stale-room.tex test-keep-stale-opt.tex
 	${RM} test-footwide.bib
 	for f in $(basename $(wildcard test-noteplace-*.log test-footreuse-spread-*.log \
